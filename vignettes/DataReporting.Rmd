@@ -141,7 +141,7 @@ dfResultsChanges |>
 
 ### Bounds
 
-`MakeBounds()` predicts, for each metric, the metric values at which flags change across the range of denominators. Charts use these to draw threshold lines. Metrics whose model has no predicted bounds, such as identity metrics, contribute no rows. A metric with no `Threshold` triggers a parsing warning and is skipped.
+`MakeBounds()` predicts, for each metric, the metric values at which flags change across the range of denominators. Charts use these to draw threshold lines. Identity metrics have no predicted bounds and contribute no rows. The [Bounds](https://gilead-public.github.io/gsm.reporting/articles/Bounds.html) article explains the calculation for each analysis type and which metrics get no bounds.
 
 ```{r bounds}
 dfBounds <- MakeBounds(dfResults = dfResults, dfMetrics = dfMetrics)
@@ -210,3 +210,62 @@ purrr::map(reporting, dim)
 ```
 
 The output is the input for downstream reporting, such as the KRI charts and reports in `{gsm.kri}`.
+
+## Table reference
+
+The main columns of each table. Metric workflows can add columns, so
+`Reporting_Results` and `Reporting_Metrics` may have more. The `{gsm.core}`
+sample datasets (`?gsm.core::reportingResults` and the other `reporting*`
+datasets) document the columns of each table.
+
+### `Reporting_Groups`
+
+One row per group and attribute. Groups are the study, each site and each country.
+
+| Column | Contents |
+|---|---|
+| `GroupID` | Group identifier (study ID, site ID or country). |
+| `GroupLevel` | `Study`, `Site` or `Country`. |
+| `Param` | Attribute name, such as `ParticipantCount` or `SiteCount`. |
+| `Value` | Attribute value, stored as character. |
+
+### `Reporting_Metrics`
+
+One row per metric: the `meta` section of each metric workflow, plus `MetricID`.
+
+| Column | Contents |
+|---|---|
+| `MetricID` | `{Type}_{ID}`, such as `Analysis_kri0001`. Joins to the other tables. |
+| `ID`, `Type`, `GroupLevel` | Metric ID, workflow type and the level it is calculated at. |
+| `Abbreviation`, `Metric`, `Numerator`, `Denominator` | Labels for reports and charts. |
+| `Model`, `Score`, `AnalysisType` | Statistical method. `AnalysisType` (`binary`, `rate`, `poisson` or `identity`) chooses the bounds calculation. |
+| `Threshold`, `Flag` | Comma-separated score thresholds and the flag value for each band. |
+| `RiskScoreWeight`, `AccrualThreshold`, `AccrualMetric`, `Active`, `GenerateRiskSignal` | Settings used by risk scores, reports and risk signals in other packages. |
+
+### `Reporting_Results`
+
+One row per metric, group and snapshot.
+
+| Column | Contents |
+|---|---|
+| `GroupID`, `GroupLevel` | The group. |
+| `Numerator`, `Denominator`, `Metric`, `Score`, `Flag` | The group's result from `Analysis_Summary`. |
+| `MetricID`, `StudyID`, `SnapshotDate` | Added by `BindResults()`. |
+| `SnapshotDate_Previous`, `<col>_Previous`, `<col>_Change`, `<col>_PercentChange` | Added by `CalculateChange()` for `Numerator`, `Denominator`, `Metric`, `Score` and `Flag`. `NA` when there is no earlier snapshot. |
+
+### `Reporting_Bounds`
+
+One row per metric, threshold and point on the denominator grid. See the
+[Bounds](https://gilead-public.github.io/gsm.reporting/articles/Bounds.html) article.
+
+| Column | Contents |
+|---|---|
+| `Threshold` | The score the line represents (`0` is the expected value). |
+| `Denominator`, `LogDenominator` | Point on the denominator grid. |
+| `Numerator`, `Metric` | Predicted values at that point. |
+| `MetricID`, `StudyID`, `SnapshotDate` | Copied from the inputs. |
+
+### `Reporting_Distributions`
+
+One row per metric, group, variable and category. The columns are listed in the
+[Distributions](#distributions) section above.

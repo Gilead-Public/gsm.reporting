@@ -1,0 +1,97 @@
+---
+title: "Get started with gsm.reporting"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with gsm.reporting}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  # gsm.core sample data is downloaded on first use; it is NULL if unavailable.
+  eval = !is.null(suppressWarnings(gsm.core::reportingResults))
+)
+```
+
+gsm.reporting takes the output of the gsm metric workflows (for example, the
+KRIs in gsm.kri) and turns it into the **reporting data model**: a small set of
+tables that reports, charts and downstream tools read.
+
+```{r setup}
+library(gsm.reporting)
+```
+
+## The reporting tables
+
+| Table | One row per | Built by |
+|---|---|---|
+| `Reporting_Groups` | group (study, site, country) and attribute | `dplyr::bind_rows()` of the mapped group metadata |
+| `Reporting_Metrics` | metric | `MakeMetric()` |
+| `Reporting_Results` | metric, group and snapshot | `BindResults()`, `CalculateChange()`, `FilterByLatestSnapshotDate()` |
+| `Reporting_Bounds` | metric, threshold and denominator | `MakeBounds()` |
+| `Reporting_Distributions` | metric, group, variable and category | `BindResults()` |
+
+`MetricID` links `Reporting_Metrics`, `Reporting_Results`,
+`Reporting_Bounds` and `Reporting_Distributions`. `GroupID` and `GroupLevel`
+link results to `Reporting_Groups`.
+
+gsm.core ships sample versions of these tables, built from simulated data:
+
+```{r sample}
+dfResults <- gsm.core::reportingResults
+dfMetrics <- gsm.core::reportingMetrics
+
+head(dfResults[, c("GroupID", "MetricID", "Numerator", "Denominator", "Metric", "Score", "Flag")])
+head(dfMetrics[, c("MetricID", "Abbreviation", "Metric", "AnalysisType", "Threshold")])
+```
+
+## Building a table
+
+Each function works on its own. For example, `MakeBounds()` computes the
+threshold lines that charts draw, for one snapshot:
+
+```{r bounds}
+dfLatest <- dfResults[dfResults$SnapshotDate == max(dfResults$SnapshotDate), ]
+dfBounds <- MakeBounds(dfResults = dfLatest, dfMetrics = dfMetrics)
+head(dfBounds)
+```
+
+## Running the reporting workflows
+
+In a full pipeline, the YAML workflows in `inst/workflow/3_reporting` build all
+the tables in one call to `workr::RunWorkflows()`, from three inputs:
+
+- `lWorkflows`: the metric workflows, whose `meta` sections describe each metric.
+- `lAnalyzed`: the metric workflows' output.
+- `Mapped_STUDY`, `Mapped_SITE` and `Mapped_COUNTRY`: group metadata from gsm.mapping.
+
+```{r workflows, eval = FALSE}
+lReporting <- workr::RunWorkflows(
+  workr::MakeWorkflowList(strPath = "workflow/3_reporting", strPackage = "gsm.reporting"),
+  lData = c(
+    lMapped,
+    list(
+      lAnalyzed = lAnalyzed,
+      lWorkflows = lMetricWorkflows,
+      Reporting_Results_Longitudinal = dfPreviousResults,
+      dSnapshotDate = as.Date("2025-04-01")
+    )
+  )
+)
+```
+
+`Reporting_Results_Longitudinal` (results from earlier snapshots) is optional.
+Without it, the change columns are `NA`.
+
+## Next steps
+
+- [Reporting Data Model](DataReporting.html): builds each table step by step,
+  runs the workflows, and lists the columns of every table.
+- [Bounds](https://gilead-public.github.io/gsm.reporting/articles/Bounds.html):
+  how `MakeBounds()` computes threshold lines for each analysis type.
+- The [gsm.kri](https://gilead-public.github.io/gsm.kri/) reports and charts
+  read these tables.
