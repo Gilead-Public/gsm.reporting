@@ -1,5 +1,38 @@
 # Changelog
 
+## gsm.reporting v1.1.9
+
+This patch release removes the circular dependency on `gsm.kri`, makes
+[`CalculateChange()`](https://gilead-public.github.io/gsm.reporting/reference/CalculateChange.md)
+return a consistent set of columns when historical data is unavailable,
+and adds a `Reporting_Distributions` table for metric category
+distributions.
+
+**Changes:** - New `Distributions` reporting workflow
+(`inst/workflow/3_reporting/Distributions.yaml`) stacks each metric’s
+`Analysis_Distributions` (from
+[`gsm.core::Input_Rate_Dist()`](https://gilead-public.github.io/gsm.core/reference/Input_Rate_Dist.html))
+into `Reporting_Distributions`. Metrics without distributions are
+skipped, and if none define them the table is empty, so existing
+workflow sets run unchanged. Covered by qualification test T21_2
+([\#87](https://github.com/Gilead-Public/gsm.reporting/issues/87)). -
+[`BindResults()`](https://gilead-public.github.io/gsm.reporting/reference/BindResults.md)
+skips metrics that don’t contain the requested output (logging which
+ones at info level) instead of erroring, and returns a zero-row data
+frame with the metadata columns when no metric contains it
+([\#86](https://github.com/Gilead-Public/gsm.reporting/issues/86)). -
+[`FilterByLatestSnapshotDate()`](https://gilead-public.github.io/gsm.reporting/reference/FilterByLatestSnapshotDate.md)
+is now provided by `gsm.reporting`, and `gsm.kri` is no longer a
+suggested dependency. The `DataReporting` vignette and qualification
+tests no longer rely on `gsm.kri`. -
+[`CalculateChange()`](https://gilead-public.github.io/gsm.reporting/reference/CalculateChange.md)
+preserves current values and returns previous-snapshot and change
+columns filled with `NA` when no previous snapshot is available
+([\#88](https://github.com/Gilead-Public/gsm.reporting/issues/88)). -
+The qualification test helper renames its local source variable to avoid
+colliding with `gsm.core`’s read-only binding
+([\#91](https://github.com/Gilead-Public/gsm.reporting/issues/91)).
+
 ## gsm.reporting v1.1.8
 
 This patch release keeps the qualification tests and vignettes in step
