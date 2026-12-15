@@ -23,6 +23,7 @@ Imports:
     dplyr,
     glue,
     gsm.core (>= 1.4.0),
+    gsm.mapping (>= 1.2.0),
     purrr,
     rlang,
     tibble,
@@ -30,7 +31,6 @@ Imports:
     yaml
 Suggests:
     DT,
-    gsm.mapping (>= 1.2.0),
     gt,
     knitr,
     rmarkdown,
