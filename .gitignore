@@ -50,3 +50,5 @@ rsconnect/
 .Rproj.user
 docs
 .positai
+.posit/assistant/settings.json
+tests/testthat/_problems/

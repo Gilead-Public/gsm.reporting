@@ -23,6 +23,7 @@ Imports:
     dplyr,
     glue,
     gsm.core (>= 1.4.0),
+    gsm.mapping (>= 1.2.0),
     purrr,
     rlang,
     tibble,
@@ -30,7 +31,6 @@ Imports:
     yaml
 Suggests:
     DT,
-    gsm.mapping (>= 1.2.0),
     gt,
     knitr,
     rmarkdown,
@@ -40,8 +40,8 @@ Suggests:
 VignetteBuilder: 
     knitr
 Remotes:
-    gsm.core=Gilead-Public/gsm.core@main,
-    gsm.mapping=Gilead-Public/gsm.mapping@main,
+    gsm.core=Gilead-Public/gsm.core@dev,
+    gsm.mapping=Gilead-Public/gsm.mapping@dev,
     workr=Gilead-Public/workr@main
 Config/testthat/edition: 3
 Config/testthat/parallel: true
