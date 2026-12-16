@@ -188,14 +188,26 @@ testthat::test_that("Qual: Reporting_Distributions stacks the rows of every metr
 
 testthat::test_that("Qual: Every group in Reporting_Results for a configured metric has distribution rows for each configured variable (#87)", {
   skip_if_no_input_rate_dist()
-  lReporting <- run_t21()$reporting
+  lRun <- run_t21()
+  lReporting <- lRun$reporting
 
   for (strMetricID in names(t21_config)) {
     cfg <- t21_config[[strMetricID]]
+    dfInput <- lRun$analyzed[[strMetricID]]$Analysis_Input
+    vInputGroups <- unique(dfInput$GroupID)
     vResultGroups <- lReporting$Reporting_Results$GroupID[
       lReporting$Reporting_Results$MetricID == strMetricID
     ]
     expect_gt(length(vResultGroups), 0)
+
+    # Transform_Rate() drops groups with a zero denominator from the results,
+    # but distributions still describe every group in Analysis_Input.
+    vDroppedGroups <- setdiff(vInputGroups, vResultGroups)
+    expect_true(all(vResultGroups %in% vInputGroups))
+    expect_true(all(
+      tapply(dfInput$Denominator, dfInput$GroupID, sum)[vDroppedGroups] == 0
+    ))
+
     for (strSource in c("Numerator", "Denominator")) {
       for (strVariable in cfg[[strSource]]) {
         dfVariable <- lReporting$Reporting_Distributions %>%
@@ -204,7 +216,7 @@ testthat::test_that("Qual: Every group in Reporting_Results for a configured met
             Source == strSource,
             Variable == strVariable
           )
-        expect_setequal(unique(dfVariable$GroupID), vResultGroups)
+        expect_setequal(unique(dfVariable$GroupID), vInputGroups)
       }
     }
   }
@@ -212,8 +224,38 @@ testthat::test_that("Qual: Every group in Reporting_Results for a configured met
 
 testthat::test_that("Qual: Reporting_Distributions Total equals the Numerator or Denominator in Reporting_Results for the same metric and group (#87)", {
   skip_if_no_input_rate_dist()
-  lReporting <- run_t21()$reporting
+  lRun <- run_t21()
+  lReporting <- lRun$reporting
 
+  dfDistTotals <- lReporting$Reporting_Distributions %>%
+    distinct(MetricID, GroupID, Source, Variable, Total)
+
+  # Every group's Total matches its summed Analysis_Input value.
+  dfInputTotals <- do.call(
+    rbind,
+    lapply(names(t21_config), function(strMetricID) {
+      lRun$analyzed[[strMetricID]]$Analysis_Input %>%
+        group_by(GroupID) %>%
+        summarise(
+          Numerator = sum(Numerator),
+          Denominator = sum(Denominator),
+          .groups = "drop"
+        ) %>%
+        mutate(MetricID = strMetricID)
+    })
+  ) %>%
+    tidyr::pivot_longer(
+      c(Numerator, Denominator),
+      names_to = "Source",
+      values_to = "Expected"
+    )
+  check_input <- dfDistTotals %>%
+    left_join(dfInputTotals, by = c("MetricID", "GroupID", "Source"))
+  expect_gt(nrow(check_input), 0)
+  expect_false(anyNA(check_input$Expected))
+  expect_equal(check_input$Total, as.numeric(check_input$Expected))
+
+  # Groups kept in Reporting_Results agree with its Numerator and Denominator.
   dfResults <- lReporting$Reporting_Results %>%
     filter(MetricID %in% names(t21_config)) %>%
     select(MetricID, GroupID, Numerator, Denominator) %>%
@@ -222,13 +264,13 @@ testthat::test_that("Qual: Reporting_Distributions Total equals the Numerator or
       names_to = "Source",
       values_to = "Expected"
     )
-  check <- lReporting$Reporting_Distributions %>%
-    distinct(MetricID, GroupID, Source, Variable, Total) %>%
-    left_join(dfResults, by = c("MetricID", "GroupID", "Source"))
-
-  expect_gt(nrow(check), 0)
-  expect_false(anyNA(check$Expected))
-  expect_equal(check$Total, as.numeric(check$Expected))
+  check_results <- dfDistTotals %>%
+    inner_join(dfResults, by = c("MetricID", "GroupID", "Source"))
+  expect_equal(
+    nrow(distinct(check_results, MetricID, GroupID, Source)),
+    nrow(dfResults)
+  )
+  expect_equal(check_results$Total, as.numeric(check_results$Expected))
 })
 
 testthat::test_that("Qual: Reporting_Distributions Count, Participants and Percent match independently derived distributions for single-value variables (#87)", {
@@ -252,7 +294,10 @@ testthat::test_that("Qual: Reporting_Distributions Count, Participants and Perce
         strValueCol = cfg$strDenominatorCol
       )
     )
-    vVariables <- c(Numerator = "aeser", Denominator = "drv_ip_nonstarter_status")
+    vVariables <- c(
+      Numerator = "aeser",
+      Denominator = "drv_ip_nonstarter_status"
+    )
 
     for (strSource in names(lExpected)) {
       actual <- test %>%
@@ -268,7 +313,12 @@ testthat::test_that("Qual: Reporting_Distributions Count, Participants and Perce
         mutate(Percent = ifelse(Total == 0, NA_real_, Count / Total))
 
       compare_cols <- c(
-        "GroupID", "Category", "Count", "Participants", "Total", "Percent"
+        "GroupID",
+        "Category",
+        "Count",
+        "Participants",
+        "Total",
+        "Percent"
       )
       sort_rows <- function(df) {
         df %>%

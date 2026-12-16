@@ -6,7 +6,8 @@ library(gsm.mapping)
 set.seed(123)
 
 ## Declare all the data
-lQualSource <- gsm.core::lSource
+# Accessing lSource may build or download the test data, which is noisy.
+lQualSource <- quietly_run(gsm.core::lSource)
 
 # Step 0 - Data Ingestion - standardize tables/columns names
 lData <- list(
