@@ -74,22 +74,22 @@ testthat::test_that("Qual: Given summarized analytics data and historical report
   )
 
   # manually construct delta output and compare with test output
+  strCombinedCols <- c(
+    "StudyID",
+    "GroupLevel",
+    "GroupID",
+    "MetricID",
+    "SnapshotDate",
+    "Numerator",
+    "Denominator",
+    "Metric",
+    "Score",
+    "Flag"
+  )
   dfResults_combined <- dplyr::bind_rows(
-    historical_reporting_results,
-    test$Reporting_Results
-  ) %>%
-    select(
-      StudyID,
-      GroupLevel,
-      GroupID,
-      MetricID,
-      SnapshotDate,
-      Numerator,
-      Denominator,
-      Metric,
-      Score,
-      Flag
-    )
+    select(historical_reporting_results, all_of(strCombinedCols)),
+    select(test$Reporting_Results, all_of(strCombinedCols))
+  )
 
   dfChanges <- dfResults_combined %>%
     tidyr::pivot_longer(

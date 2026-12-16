@@ -51,6 +51,4 @@ rsconnect/
 docs
 .positai
 .posit/assistant/settings.json
-tests/testthat/_problems/test-qual_T21_2-207.R
-tests/testthat/_problems/test-qual_T21_2-230.R
-tests/testthat/_problems/test-qual_T21_2-231.R
+tests/testthat/_problems/
